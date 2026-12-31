@@ -1502,3 +1502,23 @@ export default function App() {
 
     Ok(())
 }
+
+#[test]
+fn test_error_implements_std_error() -> Result<(), Box<dyn std::error::Error>> {
+    // The crate's Error must satisfy std::error::Error so it composes with
+    // anyhow, Box<dyn Error> and the rest of the ecosystem (issue #11).
+    let errors: Vec<Error> = vec![
+        Error::InvalidInput,
+        Error::Utf8Error,
+        Error::HtmlWithError("<div>partial</div>".to_string()),
+    ];
+    let boxed: Vec<Box<dyn std::error::Error>> = errors
+        .into_iter()
+        .map(|e| Box::<dyn std::error::Error>::from(e))
+        .collect();
+    assert_eq!(3, boxed.len());
+    assert_eq!("invalid input", boxed[0].to_string());
+    assert_eq!("invalid utf-8", boxed[1].to_string());
+    assert_eq!("html error: <div>partial</div>", boxed[2].to_string());
+    Ok(())
+}
